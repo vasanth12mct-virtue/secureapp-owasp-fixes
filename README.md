@@ -55,14 +55,21 @@ XSS occurs when untrusted input is displayed as executable HTML or JavaScript.
 output = user_comment
 ```
 
-**After – Secure Code**
+import hashlib
+import secrets
 
-```python
-import html
+def hash_password(password, salt=None):
+    if salt is None:
+        salt = secrets.token_bytes(16)
 
-output = html.escape(user_comment, quote=True)
-```
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        600000
+    )
 
+    return salt.hex() + ":" + password_hash.hex()
 **Security Fix:** HTML escaping converts special characters into safe HTML entities.
 
 **Test:** `test_xss_escaped`
