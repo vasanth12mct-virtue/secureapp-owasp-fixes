@@ -1,27 +1,20 @@
 # SecureApp – OWASP Security Fixes
 
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![Security](https://img.shields.io/badge/Security-5%20Fixes-success)
-![Tests](https://img.shields.io/badge/Tests-5%20Passed-brightgreen)
-![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-Enabled-blue)
+**Python Security | Secure Coding | GitHub Actions**
 
 ## 1. Project Overview
 
-SecureApp is an educational Python security project that demonstrates five common web application vulnerabilities and their secure coding solutions.
+SecureApp is an educational Python security project demonstrating five common web application vulnerabilities and their secure coding solutions.
 
-The main objective is to identify insecure coding practices, implement appropriate security fixes, and verify the fixes using automated tests.
+The objective is to identify insecure coding practices, implement appropriate security fixes, and verify those fixes using automated security tests.
 
-This project includes vulnerable code examples, secure implementations, automated security tests, and continuous integration using GitHub Actions.
+This project includes vulnerable code examples, secure implementations, automated tests, and continuous integration using GitHub Actions.
 
 ## 2. Security Vulnerabilities Fixed
 
-The following five security issues have been addressed.
-
 ### 2.1 SQL Injection
 
-**Problem:**
-
-SQL Injection occurs when untrusted user input is directly included in SQL queries.
+**Problem:** Untrusted user input can manipulate SQL queries when directly concatenated into SQL statements.
 
 **Before – Vulnerable Code**
 
@@ -45,9 +38,7 @@ cursor.execute(
 
 ### 2.2 Cross-Site Scripting (XSS)
 
-**Problem:**
-
-XSS occurs when untrusted input is displayed as executable HTML or JavaScript.
+**Problem:** Untrusted input may execute malicious HTML or JavaScript when displayed without proper escaping.
 
 **Before – Vulnerable Code**
 
@@ -55,30 +46,22 @@ XSS occurs when untrusted input is displayed as executable HTML or JavaScript.
 output = user_comment
 ```
 
-import hashlib
-import secrets
+**After – Secure Code**
 
-def hash_password(password, salt=None):
-    if salt is None:
-        salt = secrets.token_bytes(16)
+```python
+import html
 
-    password_hash = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt,
-        600000
-    )
+def render_comment(comment):
+    return html.escape(comment, quote=True)
+```
 
-    return salt.hex() + ":" + password_hash.hex()
 **Security Fix:** HTML escaping converts special characters into safe HTML entities.
 
 **Test:** `test_xss_escaped`
 
 ### 2.3 Broken Access Control (IDOR)
 
-**Problem:**
-
-IDOR occurs when users can access resources belonging to other users by changing resource identifiers.
+**Problem:** Users may access resources belonging to other users by changing resource identifiers.
 
 **Before – Vulnerable Code**
 
@@ -99,15 +82,13 @@ cursor.execute(
 )
 ```
 
-**Security Fix:** The database query checks both the document ID and the authenticated user's ownership.
+**Security Fix:** The query checks both the document ID and authenticated user's ownership.
 
 **Test:** `test_idor_blocked`
 
 ### 2.4 Weak Password Storage
 
-**Problem:**
-
-Storing passwords directly as plain text can expose user credentials if the database is compromised.
+**Problem:** Plain-text password storage can expose user credentials if the database is compromised.
 
 **Before – Vulnerable Code**
 
@@ -120,26 +101,49 @@ stored_password = password
 ```python
 import hashlib
 import secrets
+import hmac
 
-salt = secrets.token_bytes(16)
+def hash_password(password, salt=None):
+    if salt is None:
+        salt = secrets.token_bytes(16)
 
-password_hash = hashlib.pbkdf2_hmac(
-    "sha256",
-    password.encode("utf-8"),
-    salt,
-    600000
-)
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        600000
+    )
+
+    return salt.hex() + ":" + password_hash.hex()
+
+
+def verify_password(password, stored_hash):
+    try:
+        salt_hex, expected_hash = stored_hash.split(":")
+        salt = bytes.fromhex(salt_hex)
+    except (ValueError, TypeError):
+        return False
+
+    actual_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        600000
+    )
+
+    return hmac.compare_digest(
+        actual_hash.hex(),
+        expected_hash
+    )
 ```
 
-**Security Fix:** PBKDF2-HMAC-SHA256 with a unique random salt protects stored password values.
+**Security Fix:** PBKDF2-HMAC-SHA256 with a unique random salt protects stored password values. Constant-time comparison is used during verification.
 
 **Test:** `test_password_is_securely_hashed`
 
 ### 2.5 Cross-Site Request Forgery (CSRF)
 
-**Problem:**
-
-CSRF occurs when an application accepts unauthorized requests without verifying that they were intentionally submitted by the user.
+**Problem:** Unauthorized requests may be accepted without validating a CSRF token.
 
 **Before – Vulnerable Code**
 
@@ -163,7 +167,7 @@ def validate_csrf_token(session_token, submitted_token):
     )
 ```
 
-**Security Fix:** Constant-time token comparison rejects missing or mismatched CSRF tokens. A real application must also generate and securely manage unpredictable session-bound tokens.
+**Security Fix:** Constant-time token comparison rejects missing or mismatched tokens. A real application must generate unpredictable tokens and securely bind them to user sessions.
 
 **Test:** `test_csrf_validation`
 
@@ -173,9 +177,7 @@ def validate_csrf_token(session_token, submitted_token):
 secureapp-owasp-fixes/
 │
 ├── app.py
-│
 ├── test_app.py
-│
 ├── README.md
 │
 └── .github/
@@ -201,19 +203,19 @@ secureapp-owasp-fixes/
 
 ## 6. How to Run the Project
 
-### Step 1: Clone the Repository
+**Step 1: Clone the repository**
 
 ```bash
 git clone https://github.com/vasanth12mct-virtue/secureapp-owasp-fixes.git
 ```
 
-### Step 2: Open the Project Folder
+**Step 2: Open the project folder**
 
 ```bash
 cd secureapp-owasp-fixes
 ```
 
-### Step 3: Run Automated Security Tests
+**Step 3: Run automated security tests**
 
 ```bash
 python -m unittest -v test_app.py
@@ -221,9 +223,9 @@ python -m unittest -v test_app.py
 
 ## 7. Security Test Results
 
-All five automated security tests successfully passed in the GitHub Actions workflow.
+Five automated security tests are included.
 
-| Security Test | Result |
+| Security Test | Expected Result |
 |---|---|
 | SQL Injection Protection | PASS |
 | XSS Protection | PASS |
@@ -231,7 +233,7 @@ All five automated security tests successfully passed in the GitHub Actions work
 | Password Hashing | PASS |
 | CSRF Validation | PASS |
 
-**Test Summary:**
+**Verified test output:**
 
 ```text
 Ran 5 tests
@@ -241,13 +243,13 @@ OK
 
 ## 8. Continuous Integration
 
-GitHub Actions is configured to automatically execute the security tests whenever changes are pushed to the main branch or a pull request is created.
+GitHub Actions automatically executes the security tests when changes are pushed to the main branch or when a pull request is created.
 
-Workflow file:
+**Workflow file:**
 
 `.github/workflows/security-tests.yml`
 
-Successful execution confirms that all five automated tests passed.
+The workflow uses Python 3.12 and runs the automated test suite.
 
 ## 9. Learning Outcomes
 
@@ -255,7 +257,7 @@ Through this project, the following concepts were practiced:
 
 - Identifying common web application vulnerabilities.
 - Understanding insecure and secure coding practices.
-- Implementing SQL injection prevention.
+- Preventing SQL injection.
 - Preventing cross-site scripting.
 - Applying access control checks.
 - Securing password storage.
@@ -267,9 +269,9 @@ Through this project, the following concepts were practiced:
 
 SecureApp demonstrates five important secure coding practices through a simple Python project.
 
-Each security issue includes a vulnerable example, a secure implementation, and an automated test.
+Each selected vulnerability includes a vulnerable example, a secure implementation, and an automated test.
 
-The project provides practical experience in identifying vulnerabilities and applying security improvements to application code.
+The project provides practical experience in identifying security weaknesses and applying secure coding improvements.
 
 ## 11. Disclaimer
 
